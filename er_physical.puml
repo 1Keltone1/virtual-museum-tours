@@ -1,0 +1,91 @@
+@startuml er_physical
+' Физическая модель данных «Создание виртуальных экскурсий для музеев»
+' СУБД PostgreSQL 16. Соответствует db/schema.sql.
+' Изображение получено из этого исходника: plantuml -tpng er_physical.puml
+title Физическая модель данных (PostgreSQL 16)\nПроект «Создание виртуальных экскурсий для музеев»
+
+hide circle
+skinparam linetype ortho
+skinparam dpi 150
+skinparam shadowing false
+skinparam entity {
+  BackgroundColor White
+  BorderColor Black
+  ArrowColor Black
+}
+skinparam ArrowThickness 1.2
+
+entity "**tour**" as tour {
+  * **id** : bigint <<PK>>
+  --
+  * title : varchar(200)
+  * status : varchar(20) CHECK DRAFT/READY/PUBLISHED
+  publish_url : varchar(300) UNIQUE
+  * created_at : timestamp DEFAULT now()
+  .. CHECK tour_publish_state ..
+  # publish_url заполняется только при статусе PUBLISHED
+}
+
+entity "**hall**" as hall {
+  * **id** : bigint <<PK>>
+  --
+  * tour_id : bigint <<FK, ON DELETE CASCADE>>
+  * name : varchar(200)
+  * panorama_url : varchar(500)
+  * panorama_ext : varchar(10)
+  * panorama_width : integer CHECK > 0
+  * panorama_height : integer CHECK > 0
+  .. UNIQUE (tour_id, name) ..
+}
+
+entity "**transition_point**" as tp {
+  * **id** : bigint <<PK>>
+  --
+  * hall_id : bigint <<FK, ON DELETE CASCADE>>
+  * target_hall_id : bigint <<FK, ON DELETE RESTRICT>>
+  * x_coord : double precision CHECK 0..100
+  * y_coord : double precision CHECK 0..100
+}
+
+entity "**exhibit**" as exhibit {
+  * **id** : bigint <<PK>>
+  --
+  * tour_id : bigint <<FK, ON DELETE CASCADE>>
+  * name : varchar(200)
+  * description : text
+}
+
+entity "**exhibit_point**" as ep {
+  * **id** : bigint <<PK>>
+  --
+  * hall_id : bigint <<FK, ON DELETE CASCADE>>
+  * exhibit_id : bigint <<FK, ON DELETE CASCADE>>
+  * x_coord : double precision CHECK 0..100
+  * y_coord : double precision CHECK 0..100
+}
+
+entity "**media_file**" as mf {
+  * **id** : bigint <<PK>>
+  --
+  * file_url : varchar(500)
+  * media_type : varchar(20) CHECK AUDIO/PHOTO/TEXT/MODEL_3D
+}
+
+entity "**exhibit_media**" as em {
+  * **exhibit_id** : bigint <<PK, FK, ON DELETE CASCADE>>
+  * **media_id** : bigint <<PK, FK, ON DELETE RESTRICT>>
+  --
+  * display_order : integer CHECK >= 1
+  .. UNIQUE (exhibit_id, display_order) ..
+}
+
+tour ||--o{ hall : содержит
+tour ||--o{ exhibit : содержит
+hall ||--o{ tp : "расположена в\n(hall_id)"
+hall ||--o{ tp : "ведёт в\n(target_hall_id)"
+hall ||--o{ ep : "расположена в\n(hall_id)"
+exhibit ||--o{ ep : "открывается\n(exhibit_id)"
+exhibit ||--|{ em : связан
+mf ||--o{ em : используется
+
+@enduml
