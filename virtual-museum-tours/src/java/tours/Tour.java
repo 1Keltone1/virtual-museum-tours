@@ -26,6 +26,15 @@ public class Tour {
         this.exhibits = new ArrayList<>();
     }
 
+    public Tour(long tourId, String title, TourStatus status, String publishUrl) {
+        this.tourId = tourId;
+        this.title = title;
+        this.status = status;
+        this.publishUrl = publishUrl;
+        this.halls = new ArrayList<>();
+        this.exhibits = new ArrayList<>();
+    }
+
     public void addHall(Hall hall) {
         halls.add(hall);
     }

@@ -20,7 +20,7 @@ public class PanoramaFormatValidator implements TourValidator {
 
     // Допустимые расширения панорам.
     private static final Set<String> ALLOWED_EXTENSIONS =
-            Set.of(".jpg", ".jpeg", ".png");
+            Set.of(".jpg", ".jpeg", ".png", "jpg", "png", "jpeg");
 
     // Допустимое отклонение соотношения сторон от 2.0.
     private static final double ASPECT_TOLERANCE = 0.01;
