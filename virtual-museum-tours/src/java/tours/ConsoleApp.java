@@ -1,11 +1,4 @@
-package tours.db;
-
-import tours.GraphConnectivityValidator;
-import tours.HotspotLinksValidator;
-import tours.PanoramaFormatValidator;
-import tours.Tour;
-import tours.TourStatus;
-import tours.TourValidator;
+package tours;
 
 import java.sql.Connection;
 import java.sql.SQLException;

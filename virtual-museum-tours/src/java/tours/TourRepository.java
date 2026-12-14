@@ -1,12 +1,4 @@
-package tours.db;
-
-import tours.Exhibit;
-import tours.ExhibitPoint;
-import tours.Hall;
-import tours.MediaType;
-import tours.TransitionPoint;
-import tours.Tour;
-import tours.TourStatus;
+package tours;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;

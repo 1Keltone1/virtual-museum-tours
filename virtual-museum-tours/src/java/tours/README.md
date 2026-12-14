@@ -88,7 +88,7 @@ https://tours.example.ru/t/1, тур с ошибками сообщает 9 ош
 
 3. Запуск консольного приложения КТ4 (требует БД и переменные окружения)
 ```
-java -cp out;lib/postgresql-42.7.4.jar tours.db.ConsoleApp
+java -cp out;lib/postgresql-42.7.4.jar tours.ConsoleApp
 ```
 Ожидаемый вывод:
 ```

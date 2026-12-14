@@ -1,4 +1,4 @@
-package tours.db;
+package tours;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
