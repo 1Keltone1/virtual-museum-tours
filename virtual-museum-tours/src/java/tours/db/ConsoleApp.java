@@ -1,4 +1,6 @@
-package tours;
+package tours.db;
+
+import tours.*;
 
 import java.sql.Connection;
 import java.sql.SQLException;
