@@ -20,7 +20,7 @@
 mkdir out
 javac -d out tours\DemoTour.java tours\Exhibit.java tours\ExhibitMedia.java tours\ExhibitPoint.java tours\GraphConnectivityValidator.java tours\Hall.java tours\HotspotLinksValidator.java tours\Main.java tours\MediaFile.java tours\MediaType.java tours\PanoramaFormatValidator.java tours\Point.java tours\Tour.java tours\TourStatus.java tours\TourValidator.java tours\TransitionPoint.java
 ```
-3. Проверить, что скомпилированные `.class`-файлы попали в `out/`.
+3. Проверить, что скомпилированные `.class`-файлы попали в `../java/out`.
 
 4. Так же стоит проверить, помечена ли папка `java` как `Sources Root`.
 
