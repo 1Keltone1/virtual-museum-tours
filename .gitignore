@@ -13,6 +13,7 @@ dist/
 .vscode/
 *.iml
 .out/
+virtual-museum-tours.iml
 
 # OS
 .DS_Store

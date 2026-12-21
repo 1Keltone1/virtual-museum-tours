@@ -1,4 +1,4 @@
-# Исходный код КТ4 - «Создание виртуальных экскурсий для музеев»
+# Исходный код КТ4 — «Создание виртуальных экскурсий для музеев»
 
 Консольное приложение на Java 21 с постоянным хранением данных в PostgreSQL 16.
 Реализует операции проверки тура (формат панорам, связи точек перехода,
@@ -7,43 +7,80 @@
 
 ## Структура проекта
 
+Файлы практики лежат в папке `virtual-museum-tours` внутри репозитория —
+она является корнем проекта (её открывают в IntelliJ IDEA и из неё выполняют
+команды psql):
+
 ```
-virtual-museums-tours
-├── db/                        # schema.sql, seed.sql, queries.sql
-├── models/                    # er_physical.puml, er_physical.png
-├── src/java/
-│   ├── README.md              # этот файл
-│   ├── lib/                   # postgresql-42.7.4.jar (скачивается, в Git не входит)
-│   ├── tours/                 # пакет tours: ООП-версия КТ3 (16 классов) + файлы для реализации КТ4: ConsoleApp, Db, TourRepository
-├── tests/                     # test_cases.md - протокол из 17 сценариев
-└── vcs/                       # git_log.txt, repo_url.txt
+репозиторий
+└── virtual-museum-tours/      # корень проекта КТ4
+    ├── db/                    # schema.sql, seed.sql, queries.sql
+    ├── models/                # er_physical.puml, er_physical.png
+    ├── src/java/
+    │   ├── README.md          # этот файл
+    │   ├── lib/               # postgresql-42.7.4.jar (скачивается, в Git не входит)
+    │   ├── tours/             # пакет tours: ООП-версия КТ3 (16 классов)
+    │   └── tours/db/          # пакет tours.db: ConsoleApp, Db, TourRepository
+    ├── tests/                 # test_cases.md — протокол из 17 сценариев
+    └── vcs/                   # repo_url.txt, git_log.txt
 ```
 
 ## Версии и зависимости
 
-- **JDK**: 21 (LTS), например Eclipse Temurin 21
+- **JDK**: 21 (LTS), например Eclipse Temurin 21. Перед работой проверьте
+  `javac -version` и `java -version` — обе команды должны показывать 21.x.
+  Если на машине несколько Java, компиляция и запуск должны выполняться одной
+  и той же версией (см. «Частые проблемы и решения»).
 - **СУБД**: PostgreSQL 16
 - **JDBC-драйвер**: `postgresql-42.7.4.jar` — скачать один раз
   https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar
-  и положить в `src/java/lib/`
-- **Клиент БД**: DBeaver или `psql`
+  и положить в `src/java/lib/` (в Git не входит: `*.jar` исключён .gitignore).
+  В PowerShell скачивайте `curl.exe -L -o <файл> <url>` (именно `curl.exe`:
+  без расширения `curl` — это псевдоним Invoke-WebRequest и ключ `-L` не
+  поддерживается) либо `Invoke-WebRequest -Uri <url> -OutFile <файл>`.
+- **Клиент БД**: DBeaver или `psql`. Если консоль «не видит» psql, используйте
+  полный путь к нему из каталога установки PostgreSQL, например
+  `C:\PostgreSQL\bin\psql.exe` или `C:\Program Files\PostgreSQL\16\bin\psql.exe`.
 
 ## Шаг 1. Создание базы данных и загрузка данных
 
-Команды выполняются из корня репозитория (в psql или DBeaver → Execute Script):
-
-```sql
-CREATE DATABASE museum_tours ENCODING 'UTF8';
-```
+Команды выполняются из корня проекта — папки `virtual-museum-tours`
+(в psql или DBeaver → Execute Script). Начинайте с пересоздания базы:
+schema.sql не содержит DROP TABLE, поэтому повторный прогон скриптов на
+существующей базе данные не очищает, и счётчики будут от старых прогонов:
 
 ```bash
-psql -U postgres -d museum_tours -f db/schema.sql    # 7 таблиц, ключи, индексы
+psql -U postgres -c "DROP DATABASE IF EXISTS museum_tours;"   # сначала закрыть DBeaver/ConsoleApp, иначе база «занята»
+psql -U postgres -c "CREATE DATABASE museum_tours ENCODING 'UTF8';"
+psql -U postgres -d museum_tours -f db/schema.sql    # 7 таблиц, ключи, ограничения
 psql -U postgres -d museum_tours -f db/seed.sql      # 4 тура и демо-данные
 ```
 
-Проверка: в базе museum_tours созданы 7 таблиц (tour, hall, transition_point,
+Если CREATE DATABASE отвечает «база уже существует» — база осталась от
+предыдущих прогонов: выполните DROP из команды выше и начните заново.
+
+Проверка после загрузки: созданы 7 таблиц (tour, hall, transition_point,
 exhibit, exhibit_point, media_file, exhibit_media) и 4 тура (id 1–4).
-Контрольные запросы — `../../db`.
+Счётчики записей (запрос Q7 из `db/queries.sql`): tour — 4, hall — 11,
+transition_point — 9, exhibit — 2, exhibit_point — 2, media_file — 3,
+exhibit_media — 4. Если hall = 12 и transition_point = 10 — база не была
+пересоздана: лишняя строка в каждой — зал и точка перехода, созданные
+addhall при прошлых прогонах; выполните DROP DATABASE и загрузите скрипты
+заново. В выводе seed.sql ошибок быть не должно (в том числе FK-ошибок на
+transition_point — они означают неполную загрузку данных), а последний
+setval для transition_point возвращает 32.
+
+**Особенности seed.sql, важные для воспроизводимости протокола:**
+
+- Расширения панорам записаны с точкой (`.jpg`, `.png`, `.gif`) — без точки
+  PanoramaFormatValidator выдаёт ложные ошибки формата (сценарии T-01/T-08).
+- У тура 4 есть переходы 31 (501 → 502) и 32 (502 → 501) — они изолируют
+  проверяемое правило в сценарии T-10 (граница допуска соотношения сторон;
+  Дефект 2 отчёта): без них check 4 выдаёт 5 ошибок вместо одной.
+- Скрипт завершается setval для всех последовательностей. Поэтому первая
+  запись, созданная приложением на чистой базе, получает id: зал — **503**
+  (максимум hall.id = 502), точка перехода — **33** (максимум
+  transition_point.id = 32). Именно эти значения фиксирует сценарий T-14.
 
 Имя базы `museum_tours` совпадает со значением по умолчанию DB_URL в Db.java.
 Если создаёте базу с другим именем, задайте DB_URL при запуске (шаг 3).
@@ -59,7 +96,9 @@ exhibit, exhibit_point, media_file, exhibit_media) и 4 тура (id 1–4).
 | DB_USER      | postgres                                      | Имя пользователя|
 | DB_PASSWORD  | (пусто)                                       | Пароль          |
 
-Windows (cmd):
+Windows (cmd) — переменные действуют в текущем окне консоли, задавайте их
+в том же окне, где будете запускать java:
+
 ```
 set DB_URL=jdbc:postgresql://localhost:5432/museum_tours
 set DB_USER=postgres
@@ -67,13 +106,20 @@ set DB_PASSWORD=<ваш_пароль>
 ```
 
 Windows (PowerShell):
+
 ```
 $env:DB_URL="jdbc:postgresql://localhost:5432/museum_tours"
 $env:DB_USER="postgres"
 $env:DB_PASSWORD="<ваш_пароль>"
 ```
 
+В PowerShell команда cmd-стиля `set DB_PASSWORD=...` переменную окружения
+НЕ задаёт (`set` там — псевдоним Set-Variable): программа увидит пустой
+пароль и завершится с ошибкой SCRAM «the password is an empty string».
+Переменные живут до закрытия окна — задавайте их там же, где запускается java.
+
 Linux/macOS (bash):
+
 ```
 export DB_URL=jdbc:postgresql://localhost:5432/museum_tours
 export DB_USER=postgres
@@ -90,6 +136,9 @@ javac -encoding UTF-8 -cp lib/postgresql-42.7.4.jar -d out \
   tours/*.java tours/db/*.java
 ```
 
+Успешная компиляция не выводит сообщений; в каталоге `out` появляются классы,
+в том числе `out/tours/db/ConsoleApp.class`.
+
 Демонстрация КТ3 (данные в памяти, БД не нужна):
 
 ```bash
@@ -97,19 +146,27 @@ java -cp "out;lib/postgresql-42.7.4.jar" tours.Main
 ```
 
 Консольное приложение КТ4 — класс **`tours.db.ConsoleApp`** (нужны база из
-шага 1 и переменные из шага 2):
+шага 1 и переменные из шага 2; запускать из того же окна, где заданы
+переменные):
 
 ```bash
+chcp 65001                                        # Windows: консоль в UTF-8
 java -cp "out;lib/postgresql-42.7.4.jar" tours.db.ConsoleApp
 ```
 
-На Linux/macOS разделитель classpath — `:` вместо `;`.
-Ожидаемый вывод при старте ConsoleApp:
+`chcp 65001` на Windows обязателен: без него русский текст из БД отображается
+кракозябрами (`Р?Р?Р°С?…`), а кириллица в аргументах addhall разрушается —
+в БД вместо `Новый_зал` запишется `?????_????` (консоль передаёт аргументы
+в одной кодировке, java читает в другой). В PowerShell вместо chcp можно один
+раз за сеанс выполнить `[Console]::OutputEncoding = [Text.Encoding]::UTF8`.
+На Linux/macOS разделитель classpath — `:` вместо `;`, chcp не нужен.
+Ожидаемый вывод при старте:
 
 ```
 Подключение к БД выполнено. Введите help для списка команд.
-Команды: tours | check <id> | checkall | publish <id> | addhall ... | help | exit
 ```
+
+далее выводится справка по командам.
 
 ## Команды консольного приложения
 
@@ -128,13 +185,18 @@ java -cp "out;lib/postgresql-42.7.4.jar" tours.db.ConsoleApp
 
 ## Как повторить публикацию и проверить результат запросом Q1
 
-1. Убедитесь, что тур 1 ещё не опубликован: выполните Q1
-   (`../../db`, первый запрос — статусы всех туров) или команду `tours`.
+1. Убедитесь, что тур 1 ещё не опубликован: выполните команду `tours` или
+   запрос Q1 — первый запрос файла `db/queries.sql` (статусы всех туров).
 2. В ConsoleApp выполните `publish 1`. Ожидаемый вывод:
    `Тур "Классическая экспозиция" опубликован по ссылке https://tours.example.ru/t/1. Изменения сохранены в БД.`
-3. Проверьте результат запросом Q1 (psql или DBeaver):
-   `psql -U postgres -d museum_tours -f db/queries.sql` — строка id=1 должна
-   вернуть `PUBLISHED` и `https://tours.example.ru/t/1` в столбце publish_url.
+3. Проверьте результат запросом Q1 из корня проекта (psql или DBeaver):
+
+   ```
+   psql -U postgres -d museum_tours -f db/queries.sql
+   ```
+
+   В выводе Q1 строка id=1 должна вернуть `PUBLISHED` и
+   `https://tours.example.ru/t/1` в столбце publish_url; остальные туры — DRAFT.
 4. Повторяемость: выйдите (`exit`), запустите ConsoleApp снова, выполните
    `tours` — статус PUBLISHED и ссылка сохраняются после перезапуска
    (интеграционный сценарий T-12).
@@ -151,20 +213,52 @@ java -cp "out;lib/postgresql-42.7.4.jar" tours.db.ConsoleApp
    перезапуск программы, сверка через SQL.
 
 **Важно для T-14.** Протокол фиксирует идентификаторы, получаемые на чистой
-базе: зал 503 (после seed максимум hall.id = 502) и точку перехода 25
-(максимум transition_point.id = 24). Identity-последовательности PostgreSQL
+базе: зал 503 (после seed максимум hall.id = 502) и точку перехода 33
+(максимум transition_point.id = 32 — переходы 31 и 32 тура 4 добавлены для
+сценария T-10, см. Дефект 2 отчёта). Identity-последовательности PostgreSQL
 не откатываются при отклонённой вставке: каждая попытка T-03/T-11 расходует
-один номер. Поэтому перед прогоном T-14 пересоздайте базу — иначе номера
-будут смещены (504, 505, …).
+один номер (залы 504, 505, …; точки 34, 35, …). Поэтому перед прогоном T-14
+пересоздайте базу и выполняйте его первым изменяющим сценарием.
+
+Контрольная проверка связи с залом 401 после T-14:
+
+```sql
+SELECT id, hall_id, target_hall_id FROM transition_point WHERE hall_id = 503;
+-- одна строка: id = 33, hall_id = 503, target_hall_id = 401
+```
+
+## Частые проблемы и решения
+
+Все случаи ниже реально встречались при проверке проекта на Windows.
+
+| Симптом | Причина и решение |
+|---------|-------------------|
+| `javac : Имя "javac" не распознано…` | JDK не установлен или его `bin` не в PATH. Установите Temurin 21 (например, `winget install EclipseAdoptium.Temurin.21.JDK`) и откройте новое окно консоли. |
+| `UnsupportedClassVersionError … class file version 65.0 … up to 52.0` | Компиляция шла JDK 21 (65.0), а запуск — старой Java 8 (52.0), стоящей первой в PATH. Пропишите `JAVA_HOME` и добавьте `%JAVA_HOME%\bin` в начало Path (либо запускайте java.exe полным путём из JDK 21) и откройте новое окно консоли. |
+| `Ошибка подключения к БД: … the password is an empty string` | Переменные не заданы или заданы cmd-командой `set` в PowerShell. Задайте `$env:DB_PASSWORD="…"` в том же окне, где запускается java (шаг 2). |
+| `Could not find or load main class tours.db.ConsoleApp` | Запуск выполнен не из каталога `src/java`. Перейдите в `src/java` и повторите команду. |
+| `curl : Не удается найти параметр… "L"` | В PowerShell `curl` — псевдоним Invoke-WebRequest. Используйте `curl.exe -L -o …`. |
+| Русский текст — кракозябры (`Р?Р?Р°С?…`, `(1 ёЄЁюър)`) | Кодировка консоли. Перед запуском java выполните `chcp 65001`; в выводе psql это только косметика и на данные не влияет. |
+| Имя зала из addhall сохранилось как `?????_????` | Тот же вопрос кодировки: аргументы передавались не в UTF-8. Выполните `chcp 65001`, пересоздайте базу и повторите addhall. |
+| `CREATE DATABASE … уже существует`; счётчики hall = 12, transition_point = 10 | База не была пересоздана. Выполните DROP DATABASE (закрыв DBeaver/ConsoleApp) и загрузите schema.sql и seed.sql заново (шаг 1). |
+| `database is being accessed by other users` при DROP | База занята открытым подключением. Закройте DBeaver, ConsoleApp и другие окна psql, повторите DROP. |
 
 ## Запуск в IntelliJ IDEA
 
-1. Откройте папку репозитория, пометьте `src/java` как Sources Root.
-2. File → Project Structure → Libraries → «+» → Java → выберите
+1. Откройте именно папку проекта, а не корень репозитория: File → Open →
+   `<клон>/virtual-museum-tours`. Если открыть корень репозитория, среда не
+   увидит исходники как модуль — это типичная причина проблем с настройкой
+   модулей.
+2. В дереве проекта: правый клик по `src/java` → Mark Directory as →
+   Sources Root (папка станет синей). Пакеты `tours` и `tours.db` определятся
+   автоматически.
+3. File → Project Structure → Libraries → «+» → Java → выберите
    `src/java/lib/postgresql-42.7.4.jar`.
-3. Run → Edit Configurations → ConsoleApp → Environment variables:
+4. Run → Edit Configurations → «+» → Application → Main class:
+   `tours.db.ConsoleApp` → Environment variables:
    `DB_URL=jdbc:postgresql://localhost:5432/museum_tours;DB_USER=postgres;DB_PASSWORD=<ваш_пароль>`
-4. Запустите `tours.db.ConsoleApp.main()`.
+5. Запустите конфигурацию. Альтернатива без настройки среды — сборка и запуск
+   из терминала (шаг 3).
 
 ## Ключевые свойства реализации
 
