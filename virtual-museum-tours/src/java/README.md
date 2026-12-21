@@ -8,14 +8,13 @@
 ## Структура проекта
 
 ```
-репозиторий (корень)
+virtual-museums-tours
 ├── db/                        # schema.sql, seed.sql, queries.sql
 ├── models/                    # er_physical.puml, er_physical.png
 ├── src/java/
 │   ├── README.md              # этот файл
 │   ├── lib/                   # postgresql-42.7.4.jar (скачивается, в Git не входит)
-│   ├── tours/                 # пакет tours: ООП-версия КТ3 (16 классов)
-│   └── tours/db/              # пакет tours.db: ConsoleApp, Db, TourRepository
+│   ├── tours/                 # пакет tours: ООП-версия КТ3 (16 классов) + файлы для реализации КТ4: ConsoleApp, Db, TourRepository
 ├── tests/                     # test_cases.md - протокол из 17 сценариев
 └── vcs/                       # git_log.txt, repo_url.txt
 ```
@@ -44,7 +43,7 @@ psql -U postgres -d museum_tours -f db/seed.sql      # 4 тура и демо-д
 
 Проверка: в базе museum_tours созданы 7 таблиц (tour, hall, transition_point,
 exhibit, exhibit_point, media_file, exhibit_media) и 4 тура (id 1–4).
-Контрольные запросы — `db/queries.sql`.
+Контрольные запросы — `../../db`.
 
 Имя базы `museum_tours` совпадает со значением по умолчанию DB_URL в Db.java.
 Если создаёте базу с другим именем, задайте DB_URL при запуске (шаг 3).
@@ -130,7 +129,7 @@ java -cp "out;lib/postgresql-42.7.4.jar" tours.db.ConsoleApp
 ## Как повторить публикацию и проверить результат запросом Q1
 
 1. Убедитесь, что тур 1 ещё не опубликован: выполните Q1
-   (`db/queries.sql`, первый запрос — статусы всех туров) или команду `tours`.
+   (`../../db`, первый запрос — статусы всех туров) или команду `tours`.
 2. В ConsoleApp выполните `publish 1`. Ожидаемый вывод:
    `Тур "Классическая экспозиция" опубликован по ссылке https://tours.example.ru/t/1. Изменения сохранены в БД.`
 3. Проверьте результат запросом Q1 (psql или DBeaver):
